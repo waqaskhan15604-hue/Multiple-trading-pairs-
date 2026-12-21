@@ -1,0 +1,120 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Binance Multi-Pair Arbitrage Scanner</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#edf2ff;font-family:Arial,sans-serif}
+header{padding:22px 16px;background:#121a30;border-bottom:1px solid #26334d}
+h1{font-size:23px;margin:0 0 8px}
+.sub{color:#9aabc8;font-size:13px}
+main{max-width:1100px;margin:auto;padding:18px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card{background:#141f36;border:1px solid #293955;padding:16px;border-radius:12px}
+.label{font-size:12px;color:#9aabc8}
+.value{font-size:23px;font-weight:bold;margin-top:8px}
+.green{color:#20d69b}
+.red{color:#ff7474}
+button{background:#f0b90b;color:#151515;border:0;padding:12px 18px;border-radius:8px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+input{background:#141f36;color:white;border:1px solid #354765;border-radius:7px;padding:11px;width:110px}
+.status{background:#141f36;padding:14px;border-radius:9px;margin:14px 0;color:#a9bad5}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #293955;font-size:13px}
+th{color:#9aabc8}
+.table-wrap{overflow-x:auto;background:#141f36;border-radius:12px}
+h2{font-size:18px;margin:24px 0 12px}
+.empty{text-align:center;padding:30px;color:#9aabc8}
+.small{font-size:12px;color:#9aabc8;margin-top:10px}
+@media(max-width:600px){.cards{grid-template-columns:repeat(2,1fr)}.value{font-size:19px}h1{font-size:19px}}
+</style>
+</head>
+<body>
+<header>
+<h1>BINANCE MULTI-PAIR ARBITRAGE</h1>
+<div class="sub">Spot market • 3–6 pair cycles • Order-book simulation</div>
+</header>
+<main>
+<div class="cards">
+<div class="card"><div class="label">Routes discovered</div><div class="value" id="routes">—</div></div>
+<div class="card"><div class="label">Order books loaded</div><div class="value" id="books">—</div></div>
+<div class="card"><div class="label">Profitable routes</div><div class="value green" id="count">—</div></div>
+</div>
+
+<div class="actions">
+<label>Capital (USDT)<br><input id="capital" type="number" min="1" value="100"></label>
+<button id="scanBtn" onclick="scan()">SCAN NOW</button>
+</div>
+
+<div class="status" id="status">Ready to scan Binance Spot markets.</div>
+
+<h2>Profitable opportunities</h2>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Starting USDT</th>
+<th>Final USDT</th>
+<th>Net Profit</th>
+<th>Profit %</th>
+</tr>
+</thead>
+<tbody id="results">
+<tr><td colspan="5" class="empty">No scan performed yet.</td></tr>
+</tbody>
+</table>
+</div>
+<div class="small">Results are simulations, not guaranteed executable trades. Trading fees are estimated at 0.1% per trade.</div>
+<h2>Scan information</h2>
+<div class="card" id="details">Waiting for first scan.</div>
+</main>
+
+<script>
+async function scan(){
+ const btn=document.getElementById("scanBtn");
+ const status=document.getElementById("status");
+ const capital=Number(document.getElementById("capital").value);
+ if(!Number.isFinite(capital)||capital<=0){
+  status.textContent="Enter valid capital.";
+  return;
+ }
+ btn.disabled=true;
+ status.textContent="Scanning Binance markets and order books...";
+ document.getElementById("results").innerHTML='<tr><td colspan="5" class="empty">Scanning...</td></tr>';
+ try{
+  const response=await fetch("/api/scan?capital="+encodeURIComponent(capital));
+  const data=await response.json();
+  if(!response.ok||!data.success) throw new Error(data.error||"Scan failed");
+  document.getElementById("routes").textContent=data.totalRoutesDiscovered;
+  document.getElementById("books").textContent=data.scannedOrderBooks;
+  document.getElementById("count").textContent=data.profitableCount;
+  const rows=data.opportunities||[];
+  document.getElementById("results").innerHTML=rows.length?rows.map(x=>`
+   <tr>
+    <td>${x.route.join(" → ")}</td>
+    <td>${Number(x.startingUSDT).toFixed(4)}</td>
+    <td>${Number(x.finalUSDT).toFixed(6)}</td>
+    <td class="green">+${Number(x.netProfitUSDT).toFixed(6)}</td>
+    <td class="green">${Number(x.netProfitPercent).toFixed(4)}%</td>
+   </tr>`).join(""):'<tr><td colspan="5" class="empty">No profitable opportunities found.</td></tr>';
+  document.getElementById("details").innerHTML=`
+   <p>Exchange: Binance Spot</p>
+   <p>Route lengths: 3, 4, 5, 6 pairs</p>
+   <p>Starting capital: ${capital} USDT</p>
+   <p>Scan time: ${new Date(data.timestamp).toLocaleString()}</p>`;
+  status.textContent="Scan completed successfully.";
+ }catch(e){
+  status.textContent="ERROR: "+e.message;
+  document.getElementById("results").innerHTML='<tr><td colspan="5" class="empty">Scan failed. Check API and deployment.</td></tr>';
+ }finally{
+  btn.disabled=false;
+ }
+}
+</script>
+</body>
+</html>
