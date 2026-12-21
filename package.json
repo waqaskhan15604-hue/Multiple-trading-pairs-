@@ -1,0 +1,13 @@
+
+{
+  "name": "binance-multipair-arbitrage",
+  "version": "1.0.0",
+  "description": "Binance Spot multi-pair order book arbitrage scanner",
+  "main": "api/scan.js",
+  "scripts": {
+    "start": "node api/scan.js"
+  },
+  "engines": {
+    "node": "20.x"
+  }
+}
