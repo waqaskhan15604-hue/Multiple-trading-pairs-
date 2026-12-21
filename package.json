@@ -1,0 +1,9 @@
+
+{
+  "name": "binance-multipair-arbitrage",
+  "version": "1.0.0",
+  "description": "Binance Spot Multi-Pair Arbitrage Scanner",
+  "engines": {
+    "node": "26.x"
+  }
+}
